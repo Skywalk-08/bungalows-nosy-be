@@ -12,6 +12,7 @@ use Bungalows\ValidationDemande;
 use Bungalows\Tarification;
 use Bungalows\NbSejours;
 use Bungalows\Annulation;
+use Bungalows\ReservationSecurisee;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -179,7 +180,7 @@ Flight::route('POST /devis', function (): void {
             'erreurs' => $erreurs,
             'lignes' => $lignes,
             'detail' => $detail,
-            'reservable' => false,
+            'reservable' => true,
         ],
         'message' => $acceptable
             ? [
@@ -212,6 +213,66 @@ Flight::route('POST /annuler/@id', function (string $id): void {
     }
 
     page(['jour' => $jour, 'message' => ['type' => $type, 'texte' => $texte]]);
+});
+
+Flight::route('POST /reserver', function (): void {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+    try {
+        $reservation = new ReservationSecurisee($db);
+        $resultat = $reservation->reserver($saisie, $jour);
+
+        if (!$resultat['ok']) {
+            page([
+                'saisie' => $saisie,
+                'jour' => $jour,
+                'resultat' => [
+                    'erreurs' => $resultat['erreurs'],
+                    'lignes' => [],
+                    'detail' => [],
+                    'reservable' => false
+                ],
+                'message' => [
+                    'type' => 'erreur',
+                    'texte' => implode(' ', $resultat['erreurs'])
+                ]
+            ]);
+
+            return;
+        }
+
+        page([
+            'saisie' => [],
+            'jour' => $jour,
+            'resultat' => null,
+            'message' => [
+                'type' => 'ok',
+                'texte' => 'Réservation confirmée ! Numéro : '
+                    . $resultat['id']
+                    . '. Montant net : '
+                    . number_format($resultat['net'], 0, ',', ' ')
+                    . ' Ar. Taxe  : '
+                    . number_format($resultat['taxe'], 0, ',', ' ')
+                    . ' Ar. Acompte versé : '
+                    . number_format($resultat['verse'], 0, ',', ' ')
+                    . ' Ar.'
+            ]
+        ]);
+
+    } catch (Throwable $e) {
+
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => null,
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Impossible de réaliser la réservation : '
+                    . $e->getMessage()
+            ]
+        ]);
+    }
 });
 
 

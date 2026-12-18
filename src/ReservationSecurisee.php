@@ -19,7 +19,7 @@ class ReservationSecurisee
     public function reserver(array $saisie, string $jour): array
     {
         try {
-            $this->db->exec('BEGIN IMMEDIATE');
+            $this->db->exec('BEGIN');
             $this->transactionOuverte = true;
             $bungalow = $this->recupererBungalow($saisie['id_bungalow']);
             if ($bungalow === false) { return $this->refuser(['Bungalow introuvable.']);}
@@ -28,7 +28,8 @@ class ReservationSecurisee
 
             if (!empty($erreurs)) {return $this->refuser($erreurs);}
 
-            $erreurs = Disponibilite::estDisponible($saisie['id_bungalow'],$saisie['arrivee'],$saisie['depart'])
+            $disponibilite = new Disponibilite($this->db);
+            $erreurs = $disponibilite->estDisponible($saisie['id_bungalow'],$saisie['arrivee'],$saisie['depart'])
                         ? [] : ['Le bungalow est indisponible pour ces dates.'];
 
             if (!empty($erreurs)) {return $this->refuser($erreurs);}
@@ -101,7 +102,7 @@ class ReservationSecurisee
         $remiseFidelite = $tarification->calculerRemiseFidelite($nbSejours, $hauteSaison);
         $remiseChoisie = $tarification->choisirRemise($remiseDuree,$remiseFidelite);
 
-        $montantRemise = (int) round( sousTotal * $remiseChoisie['pourcentage'] / 100);
+        $montantRemise = (int) round( $sousTotal * $remiseChoisie['pourcentage'] / 100);
         $net = $sousTotal - $montantRemise;
         $taxe = $tarification->calculerTaxe($saisie['adultes'], count($nuits));
         $acompte = $tarification->calculerAccompte($net, $saisie['arrivee'], $jour);
