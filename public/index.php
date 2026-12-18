@@ -32,6 +32,8 @@ function page(array $extra = []): void
         'saisie' => [],
         'resultat' => null,
         'message' => null,
+        'recherche' => [],
+        'rechercheResultat' => null,
     ]);
 }
 
@@ -187,6 +189,43 @@ Flight::route('POST /devis', function (): void {
                 'texte' => 'Demande acceptable. Tarif calculé avec remises et taxe.'
             ]
             : null,
+    ]);
+});
+
+Flight::route('POST /prochaine-date-libre', function (): void {
+    $donnees = Flight::request()->data;
+    $recherche = [
+        'id_bungalow' => (int) $donnees->id_bungalow,
+        'nuits' => (int) $donnees->nuits,
+        'date_debut' => (string) $donnees->date_debut,
+    ];
+
+    $resultat = ['type' => 'erreur', 'texte' => 'Paramètres de recherche invalides.'];
+    if ($recherche['id_bungalow'] > 0
+        && $recherche['nuits'] > 0
+        && Dates::lire($recherche['date_debut']) !== null
+    ) {
+        $db = Base::ouvrir();
+        $bungalow = $db->prepare('SELECT 1 FROM bungalow WHERE id = :id');
+        $bungalow->execute(['id' => $recherche['id_bungalow']]);
+
+        if ($bungalow->fetchColumn() === false) {
+            $resultat['texte'] = 'Bungalow introuvable.';
+        } else {
+            $dateLibre = (new Disponibilite($db))->trouverProchaineDateLibre(
+                $recherche['id_bungalow'],
+                $recherche['nuits'],
+                $recherche['date_debut']
+            );
+            $resultat = $dateLibre === null
+                ? ['type' => 'erreur', 'texte' => 'Aucune date libre dans l’année de recherche.']
+                : ['type' => 'ok', 'texte' => "Première arrivée libre : $dateLibre."];
+        }
+    }
+
+    page([
+        'recherche' => $recherche,
+        'rechercheResultat' => $resultat,
     ]);
 });
 
