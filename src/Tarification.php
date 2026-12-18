@@ -41,19 +41,25 @@ class Tarification {
 
     public function choisirRemise(int $remiseDuree,int $remiseFidelite): array {
 
-    if ($remiseDuree >= $remiseFidelite) {
+        if ($remiseDuree >= $remiseFidelite) {
+            return [
+                'type' => $remiseDuree > 0 ? 'longue durée' : 'aucune',
+                'pourcentage' => $remiseDuree
+            ];
+        }
+
         return [
-            'type' => $remiseDuree > 0 ? 'longue durée' : 'aucune',
-            'pourcentage' => $remiseDuree
+            'type' => 'fidélité',
+            'pourcentage' => $remiseFidelite
         ];
     }
 
-    return [
-        'type' => 'fidélité',
-        'pourcentage' => $remiseFidelite
-    ];
-}
-    public function calculerTaxe(){}
+    public function calculerTaxe(int $adultes, int $nbNuits): int{
+        $nuitsTaxables = min($nbNuits, 7);
+
+        return 2000 * $adultes * $nuitsTaxables;
+    }
+    
     public function calculerAccompte(){
 
     }
