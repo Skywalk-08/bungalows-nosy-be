@@ -1,0 +1,46 @@
+<?php 
+declare(strict_types=1);
+
+namespace Bungalows;
+
+use PDO;
+use Base;
+
+class Tarification {
+
+    private $db;
+
+    public function __construct( PDO $db) {
+        $this->db = $db;
+    }
+
+    public function calculerRemiseDuree(int $nbNuits): int {
+        if($nbNuits >= 7 && $nbNuits < 14){
+            return 10;
+        }elseif($nbNuits >= 14){
+            return 15;
+        }    
+        return 0;
+    }
+
+    public function calculerRemiseFidelite(int $nbSejours, bool $hauteSaison): int {
+        if ($hauteSaison) {
+            return 0;
+        }
+
+        if ($nbSejours >= 5) {
+            return 8;
+        }
+
+        if ($nbSejours >= 2) {
+            return 5;
+        }
+
+        return 0;
+    }
+    public function choisirRemise(){}
+    public function calculerTaxe(){}
+    public function calculerAccompte(){
+
+    }
+}
