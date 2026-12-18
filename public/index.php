@@ -6,6 +6,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Disponibilite;
+use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -53,38 +54,60 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
-Flight::route('POST /devis', function () {
+Flight::route('POST /devis', function (): void {
     $saisie = demande();
+    $jour = jourDuFormulaire();
     $db = Base::ouvrir();
-    $disponibilite = new Disponibilite($db);
-   $erreurs = [];
-   $estDisponible = $disponibilite->estDisponible(
-       $saisie['id_bungalow'],
-       $saisie['arrivee'],
-       $saisie['depart']
-   );
-   if (!$estDisponible) {
-       $erreurs[] = "Le bungalow est déjà réservé ou fermé pour les dates demandées.";
-   }
-   $reservable = empty($erreurs);
-   page([
+
+    $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
+    $requete->execute(['id' => $saisie['id_bungalow']]);
+    $bungalow = $requete->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => ['Bungalow introuvable.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $validation = ValidationDemande::validerDemande($saisie, $bungalow, $jour);
+    $erreurs = $validation['erreurs'];
+
+    if ($validation['valide']) {
+        $disponibilite = new Disponibilite($db);
+        if (!$disponibilite->estDisponible(
+            $saisie['id_bungalow'],
+            $saisie['arrivee'],
+            $saisie['depart']
+        )) {
+            $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
+        }
+    }
+
+    $acceptable = $validation['valide'] && empty($erreurs);
+    page([
         'saisie' => $saisie,
+        'jour' => $jour,
         'resultat' => [
             'erreurs' => $erreurs,
             'lignes' => [],
             'detail' => [],
-            'reservable' => $reservable
+            'reservable' => false,
         ],
-        'message' => [
-            'type' => $reservable ? 'ok' : 'erreur',
-            'texte' => $reservable
-                ? 'Demande acceptable.'
-                : 'La demande ne peut pas être acceptée.'
-        ]
+        'message' => $acceptable
+            ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
+            : null,
     ]);
 });
+
+// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
