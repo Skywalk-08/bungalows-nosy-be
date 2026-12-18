@@ -173,7 +173,6 @@ Avant de coder, complétez ce tableau à la main :
 
 **Question 1.** Quelle condition unique, avec deux comparaisons, couvre les quatre cas ? Un dessin de deux segments sur une droite aide beaucoup.
 
-deux séjours se chevauchent si `arrivée1 < départ2` et `départ1 > arrivée2`.
 
 ## Jeux d'essai
 
@@ -198,8 +197,6 @@ Réglez la « date du jour (simulation) » sur **2026-12-18**.
 | Vanille | 8 → 10 mars 2027 | 2 / 0 | Accepté (arrivée le jour de la réouverture) |
 
 **Question 2 (à noter dans `NOTES.md`).** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
-
-Parce que le premier client libère le bungalow le matin et le suivant arrive ensuite. Ils ne partagent aucune nuit.
 
 ---
 
