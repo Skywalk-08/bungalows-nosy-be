@@ -5,6 +5,7 @@ namespace Bungalows;
 
 use PDO;
 use Base;
+use Bungalows\Dates;
 
 class Tarification {
 
@@ -56,11 +57,15 @@ class Tarification {
 
     public function calculerTaxe(int $adultes, int $nbNuits): int{
         $nuitsTaxables = min($nbNuits, 7);
-
         return 2000 * $adultes * $nuitsTaxables;
     }
-    
-    public function calculerAccompte(){
 
+    public function calculerAccompte(int $net, string $arrivee, string $jour): int{
+        $joursAvantArrivee = Dates::ecartJours($jour, $arrivee);
+        if ($joursAvantArrivee < 7) {
+            return $net;
+        } 
+        $accompte = $net * 0.3;
+        return min($net, (int) (ceil($accompte / 1000) * 1000));
     }
 }
