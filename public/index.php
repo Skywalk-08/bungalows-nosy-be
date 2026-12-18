@@ -6,6 +6,8 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Disponibilite;
+use Bungalows\Dates;
+use Bungalows\TarificationSaison;
 use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -79,6 +81,8 @@ Flight::route('POST /devis', function (): void {
 
     $validation = ValidationDemande::validerDemande($saisie, $bungalow, $jour);
     $erreurs = $validation['erreurs'];
+    $lignes = [];
+    $detail = [];
 
     if ($validation['valide']) {
         $disponibilite = new Disponibilite($db);
@@ -89,6 +93,30 @@ Flight::route('POST /devis', function (): void {
         )) {
             $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
         }
+
+        $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+        $tarification = new TarificationSaison();
+        if (!$tarification->verifierDureeMinimale($nuits)) {
+            $dureeMinimale = $tarification->calculerDureeMinimale($nuits);
+            $erreurs[] = "Le séjour doit durer au moins $dureeMinimale nuit(s).";
+        }
+
+        if (empty($erreurs)) {
+            $sousTotal = 0;
+            foreach ($nuits as $nuit) {
+                $prix = $tarification->calculerPrixNuit(
+                    (int) $bungalow['prix_base'],
+                    $nuit
+                );
+                $detail[] = [$nuit, $prix];
+                $sousTotal += $prix;
+            }
+
+            $lignes = [
+                ['Nombre de nuits', count($nuits) . ' nuits'],
+                ['Sous-total des nuitées (avant remises et taxe)', $sousTotal],
+            ];
+        }
     }
 
     $acceptable = $validation['valide'] && empty($erreurs);
@@ -97,12 +125,12 @@ Flight::route('POST /devis', function (): void {
         'jour' => $jour,
         'resultat' => [
             'erreurs' => $erreurs,
-            'lignes' => [],
-            'detail' => [],
+            'lignes' => $lignes,
+            'detail' => $detail,
             'reservable' => false,
         ],
         'message' => $acceptable
-            ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
+            ? ['type' => 'ok', 'texte' => 'Demande acceptable. Tarif des nuitées calculé, avant remises et taxe.']
             : null,
     ]);
 });
