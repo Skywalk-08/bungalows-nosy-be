@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Disponibilite;
 use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -80,29 +81,12 @@ Flight::route('POST /devis', function (): void {
     $erreurs = $validation['erreurs'];
 
     if ($validation['valide']) {
-        $disponibilite = $db->prepare(
-            "SELECT
-                (SELECT COUNT(*) FROM reservation
-                 WHERE id_bungalow = :reservation_bungalow
-                   AND statut = 'CONFIRMEE'
-                   AND arrivee < :reservation_depart
-                   AND depart > :reservation_arrivee)
-                +
-                (SELECT COUNT(*) FROM fermeture
-                 WHERE id_bungalow = :fermeture_bungalow
-                   AND debut < :fermeture_depart
-                   AND fin > :fermeture_arrivee) AS conflits"
-        );
-        $disponibilite->execute([
-            'reservation_bungalow' => $saisie['id_bungalow'],
-            'reservation_depart' => $saisie['depart'],
-            'reservation_arrivee' => $saisie['arrivee'],
-            'fermeture_bungalow' => $saisie['id_bungalow'],
-            'fermeture_depart' => $saisie['depart'],
-            'fermeture_arrivee' => $saisie['arrivee'],
-        ]);
-
-        if ((int) $disponibilite->fetchColumn() > 0) {
+        $disponibilite = new Disponibilite($db);
+        if (!$disponibilite->estDisponible(
+            $saisie['id_bungalow'],
+            $saisie['arrivee'],
+            $saisie['depart']
+        )) {
             $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
         }
     }
