@@ -11,6 +11,7 @@ use Bungalows\TarificationSaison;
 use Bungalows\ValidationDemande;
 use Bungalows\Tarification;
 use Bungalows\NbSejours;
+use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -189,8 +190,29 @@ Flight::route('POST /devis', function (): void {
     ]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $jour = jourDuFormulaire();
+    $type = 'ok';
+    if (!ctype_digit($id) || (int) $id < 1) {
+        $type = 'erreur';
+        $texte = 'Réservation inconnue.';
+    } else {
+        try {
+            $montants = (new Annulation(Base::ouvrir()))->annuler((int) $id, $jour);
+            $formatAr = static fn (int $montant): string =>
+                number_format($montant, 0, ',', ' ') . ' Ar';
+            $texte = 'Annulation enregistrée. Pénalité : '
+                . $formatAr($montants['penalite'])
+                . '; remboursement : ' . $formatAr($montants['remboursement'])
+                . '; reste dû : ' . $formatAr($montants['reste_du']) . '.';
+        } catch (\DomainException $e) {
+            $type = 'erreur';
+            $texte = $e->getMessage();
+        }
+    }
+
+    page(['jour' => $jour, 'message' => ['type' => $type, 'texte' => $texte]]);
+});
+
 
 Flight::start();
