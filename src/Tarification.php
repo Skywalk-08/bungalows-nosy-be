@@ -38,7 +38,21 @@ class Tarification {
 
         return 0;
     }
-    public function choisirRemise(){}
+
+    public function choisirRemise(int $remiseDuree,int $remiseFidelite): array {
+
+    if ($remiseDuree >= $remiseFidelite) {
+        return [
+            'type' => $remiseDuree > 0 ? 'longue durée' : 'aucune',
+            'pourcentage' => $remiseDuree
+        ];
+    }
+
+    return [
+        'type' => 'fidélité',
+        'pourcentage' => $remiseFidelite
+    ];
+}
     public function calculerTaxe(){}
     public function calculerAccompte(){
 
