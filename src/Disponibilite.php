@@ -4,12 +4,10 @@ declare(strict_types=1);
 namespace Bungalows; 
 
 use PDO;
-use Base;
-use Dates;
 
 class Disponibilite {
 
-    private $db;
+    private PDO $db;
 
     public function __construct( PDO $db) {
         $this->db = $db;
