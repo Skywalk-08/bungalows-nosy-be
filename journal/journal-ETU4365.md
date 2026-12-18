@@ -25,6 +25,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 3 | 18/12 13h32 | 2 | tarification par saison | `b77dabc` | Vanille 3 | aucun |
 | 4 | 18/12 13h46 | 2 | rectification de tarification | `8b7c399` | | aucun |
 | 5 | 18/12 15h03 | 3 | annulation de reservation | `c105468` | Rakoto(Ylang) 2026-12-27 | aucun |
+| 6 | 18/12 15h26 | bonus A | prochain edate libre | `5e5fd0f` | Ylang 1 nuit 2026-12-18 | aucun |
 
 ## Relectures croisées
 
