@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -52,8 +53,77 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
+Flight::route('POST /devis', function (): void {
+    $saisie = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
+    $requete->execute(['id' => $saisie['id_bungalow']]);
+    $bungalow = $requete->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => ['Bungalow introuvable.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $validation = ValidationDemande::validerDemande($saisie, $bungalow, $jour);
+    $erreurs = $validation['erreurs'];
+
+    if ($validation['valide']) {
+        $disponibilite = $db->prepare(
+            "SELECT
+                (SELECT COUNT(*) FROM reservation
+                 WHERE id_bungalow = :reservation_bungalow
+                   AND statut = 'CONFIRMEE'
+                   AND arrivee < :reservation_depart
+                   AND depart > :reservation_arrivee)
+                +
+                (SELECT COUNT(*) FROM fermeture
+                 WHERE id_bungalow = :fermeture_bungalow
+                   AND debut < :fermeture_depart
+                   AND fin > :fermeture_arrivee) AS conflits"
+        );
+        $disponibilite->execute([
+            'reservation_bungalow' => $saisie['id_bungalow'],
+            'reservation_depart' => $saisie['depart'],
+            'reservation_arrivee' => $saisie['arrivee'],
+            'fermeture_bungalow' => $saisie['id_bungalow'],
+            'fermeture_depart' => $saisie['depart'],
+            'fermeture_arrivee' => $saisie['arrivee'],
+        ]);
+
+        if ((int) $disponibilite->fetchColumn() > 0) {
+            $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
+        }
+    }
+
+    $acceptable = $validation['valide'] && empty($erreurs);
+    page([
+        'saisie' => $saisie,
+        'jour' => $jour,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => false,
+        ],
+        'message' => $acceptable
+            ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
+            : null,
+    ]);
+});
+
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
