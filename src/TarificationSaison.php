@@ -2,26 +2,10 @@
 
 namespace Bungalows;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
 
 class TarificationSaison
 {
-    /**
-     * Convertit une date au format AAAA-MM-JJ
-     * en objet DateTimeImmutable.
-     */
-    private function convertirDate(string $date): DateTimeImmutable
-    {
-        $dateObj = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-
-        if ($dateObj === false || $dateObj->format('Y-m-d') !== $date) {
-            throw new InvalidArgumentException("Date invalide : $date");
-        }
-
-        return $dateObj;
-    }
-
     private function coefficientPourJour(string $jour): int
     {
         if (
@@ -47,7 +31,9 @@ class TarificationSaison
      */
     public function getCoefficientSaison(string $date): int
     {
-        $jour = $this->convertirDate($date)->format('m-d');
+        $dateObj = Dates::lire($date)
+            ?? throw new InvalidArgumentException("Date invalide : $date");
+        $jour = $dateObj->format('m-d');
 
         return $this->coefficientPourJour($jour);
     }
@@ -65,7 +51,9 @@ class TarificationSaison
      */
     public function getCoefficientWeekEnd(string $date): int
     {
-        $jourSemaine = (int) $this->convertirDate($date)->format('N');
+        $dateObj = Dates::lire($date)
+            ?? throw new InvalidArgumentException("Date invalide : $date");
+        $jourSemaine = (int) $dateObj->format('N');
 
         return \in_array($jourSemaine, [5, 6], true) ? 120 : 100;
     }
@@ -81,7 +69,8 @@ class TarificationSaison
             throw new InvalidArgumentException("Le prix de base doit être positif ou nul.");
         }
 
-        $dateObj = $this->convertirDate($date);
+        $dateObj = Dates::lire($date)
+            ?? throw new InvalidArgumentException("Date invalide : $date");
         $saison = $this->coefficientPourJour($dateObj->format('m-d'));
         $jourSemaine = (int) $dateObj->format('N');
         $weekEnd = \in_array($jourSemaine, [5, 6], true) ? 120 : 100;
@@ -107,7 +96,9 @@ class TarificationSaison
         $contientHauteSaison = false;
 
         foreach ($nuits as $nuit) {
-            $jour = $this->convertirDate($nuit)->format('m-d');
+            $dateObj = Dates::lire($nuit)
+                ?? throw new InvalidArgumentException("Date invalide : $nuit");
+            $jour = $dateObj->format('m-d');
             if ($jour >= '12-24' || $jour <= '01-01') {
                 return 5;
             }
