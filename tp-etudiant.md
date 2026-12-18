@@ -243,7 +243,11 @@ Date du jour simulée : **2026-12-18**, sauf indication. Les clients inconnus (a
 
 **Question 3.** Dans l'exemple C, la remise de fidélité est écartée. Dans l'exemple E, elle n'existe pas du tout. Expliquez la différence entre « non cumulable » (R10) et « non applicable » (R9).
 
+Dans C, les deux remises sont possibles, mais on garde seulement la plus forte. Dans E, la remise fidélité ne s’applique pas, car le séjour comprend une nuit de haute saison.
+
 **Question 4.** Dans l'exemple F, la taxe est de 28 000 Ar pour 14 nuits. Pourquoi ?
+
+La taxe est de 28 000 Ar : 2 adultes × 2 000 Ar × les 7 premières nuits parce que mais les nuits suivantes ne sont pas taxées.
 
 ---
 

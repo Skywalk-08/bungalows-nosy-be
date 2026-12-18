@@ -20,10 +20,10 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |18/12 12h39 | 1 | resolution conflit: validation de demande  | `8a37144` | Ylang 2/0 : accepté | aucun |
-| 2 |   |  |  | 
-b77dabc | | |
-| 3 | | | | | | |
+| 1 |18/12 12h06 | 1 | validation de demande  | `28779c8` | Ylang 2/0 : accepté | aucun |
+| 2 |18/12 12h23 | 1 | resolution conflit: validation de demande  | `8a37144` | Ylang 2/0 : accepté | aucun |
+| 3 | 18/12 13h32 | 2 | tarification par saison | `b77dabc` | Vanille 3 | aucun |
+| 4 | 18/12 13h46 | 2 | rectification de tarification | `8b7c399` | | aucun |
 
 ## Relectures croisées
 
