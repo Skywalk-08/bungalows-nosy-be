@@ -4,8 +4,7 @@ namespace Bungalows;
 
 use PDO;
 
-class NombreSejours
-{
+class NbSejours {
     private PDO $pdo;
 
     public function __construct(PDO $pdo)
@@ -14,7 +13,7 @@ class NombreSejours
     }
 
     public function compterSejoursTermines( string $email, string $nomClient, string $jour): int {
-        $sql = "SELECT COUNT(*)FROM reservationWHERE LOWER(TRIM(email)) = LOWER(TRIM(:email)) AND nom_client = :nomClientAND statut = 'CONFIRMEE'AND depart <= :jour";
+        $sql = "SELECT COUNT(*) FROM reservation WHERE LOWER(TRIM(email)) = LOWER(TRIM(:email)) AND nom_client = :nomClient AND statut = 'CONFIRMEE' AND depart <= :jour";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
             ':nomClient' => $nomClient,

@@ -9,6 +9,8 @@ use Bungalows\Disponibilite;
 use Bungalows\Dates;
 use Bungalows\TarificationSaison;
 use Bungalows\ValidationDemande;
+use Bungalows\Tarification;
+use Bungalows\NbSejours;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -79,13 +81,19 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
-    $validation = ValidationDemande::validerDemande($saisie, $bungalow, $jour);
+    $validation = ValidationDemande::validerDemande(
+        $saisie,
+        $bungalow,
+        $jour
+    );
+
     $erreurs = $validation['erreurs'];
     $lignes = [];
     $detail = [];
 
     if ($validation['valide']) {
         $disponibilite = new Disponibilite($db);
+
         if (!$disponibilite->estDisponible(
             $saisie['id_bungalow'],
             $saisie['arrivee'],
@@ -93,33 +101,76 @@ Flight::route('POST /devis', function (): void {
         )) {
             $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
         }
+        $nuits = Dates::nuits(
+            $saisie['arrivee'],
+            $saisie['depart']
+        );
 
-        $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
-        $tarification = new TarificationSaison();
-        if (!$tarification->verifierDureeMinimale($nuits)) {
-            $dureeMinimale = $tarification->calculerDureeMinimale($nuits);
+        $tarificationSaison = new TarificationSaison();
+
+        if (!$tarificationSaison->verifierDureeMinimale($nuits)) {
+            $dureeMinimale = $tarificationSaison->calculerDureeMinimale($nuits);
+
             $erreurs[] = "Le séjour doit durer au moins $dureeMinimale nuit(s).";
         }
 
         if (empty($erreurs)) {
             $sousTotal = 0;
+
             foreach ($nuits as $nuit) {
-                $prix = $tarification->calculerPrixNuit(
+
+                $prix = $tarificationSaison->calculerPrixNuit(
                     (int) $bungalow['prix_base'],
                     $nuit
                 );
+
                 $detail[] = [$nuit, $prix];
                 $sousTotal += $prix;
             }
 
+            $tarification = new Tarification($db);
+            $remiseDuree = $tarification->calculerRemiseDuree(count($nuits));
+            $hauteSaison = false;
+            foreach ($nuits as $nuit) {
+                if ($tarificationSaison->estHauteSaison($nuit)) {
+                    $hauteSaison = true;
+                    break;
+                }
+            }
+            $nombreSejours = new NbSejours($db);
+
+            $nbSejours = $nombreSejours->compterSejoursTermines($saisie['email'],$saisie['nom_client'],$jour);
+            $remiseFidelite = $tarification->calculerRemiseFidelite($nbSejours,$hauteSaison);
+            $remiseChoisie = $tarification->choisirRemise($remiseDuree,$remiseFidelite);
+
+            $pourcentage = $remiseChoisie['pourcentage'];
+            $montantRemise = (int) round($sousTotal * $pourcentage / 100);
+
+            $net = $sousTotal - $montantRemise;
+
+            $taxe = $tarification->calculerTaxe($saisie['adultes'],count($nuits));
+
+            $acompte = $tarification->calculerAccompte($net,$saisie['arrivee'],$jour);
+
+            $reste = $net - $acompte + $taxe;
+
             $lignes = [
                 ['Nombre de nuits', count($nuits) . ' nuits'],
-                ['Sous-total des nuitées (avant remises et taxe)', $sousTotal],
+                ['Sous-total des nuitées', $sousTotal . ' Ar'],
+                [
+                    'Remise (' . $remiseChoisie['type'] . ') : ' . $pourcentage . '%',
+                    '-' . $montantRemise . ' Ar'
+                ],
+                ['Montant net après remise', $net . ' Ar'],
+                ['Taxe ', $taxe . ' Ar'],
+                ['Acompte à payer en ligne', $acompte . ' Ar'],
+                ['Reste à payer sur place', $reste . ' Ar'],
             ];
         }
     }
 
     $acceptable = $validation['valide'] && empty($erreurs);
+
     page([
         'saisie' => $saisie,
         'jour' => $jour,
@@ -130,7 +181,10 @@ Flight::route('POST /devis', function (): void {
             'reservable' => false,
         ],
         'message' => $acceptable
-            ? ['type' => 'ok', 'texte' => 'Demande acceptable. Tarif des nuitées calculé, avant remises et taxe.']
+            ? [
+                'type' => 'ok',
+                'texte' => 'Demande acceptable. Tarif calculé avec remises et taxe.'
+            ]
             : null,
     ]);
 });
