@@ -1,8 +1,10 @@
 # Journal d'usage de l'IA individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** ANDRIAMAMPIHANTONA Manantenasoa Hiraina
+
+**Numéro étudiant :** ETU4365
+
+**Binôme avec :** RABELAZA Aldine Windy Adriane (ETU3901)
 
 ## Règle
 
@@ -19,7 +21,7 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | N° | Heure | Outil et modèle | Demande (résumé en une phrase) | Réponse : gardée, modifiée ou rejetée | Vos modifications | Vérification faite (jeu d'essai, relecture) | Hash du commit |
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
-| 1 | | | | | | | |
+| 1 | 12h39 | ChatGPT | Todolist et fonctions pour niveau1 personne A | Gardée| | | `8a37144` |
 | 2 | | | | | | | |
 | 3 | | | | | | | |
 
